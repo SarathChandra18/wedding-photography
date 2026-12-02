@@ -65,6 +65,8 @@ create policy "admin manage packages" on public.packages for all using (public.i
 create policy "admin insert quotations" on public.enquiries for insert to authenticated with check (public.is_admin());
 create policy "admin read quotations" on public.enquiries for select to authenticated using (public.is_admin());
 create policy "admin update quotations" on public.enquiries for update to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "admin delete quotations" on public.enquiries for delete to authenticated using (public.is_admin());
+grant select, insert, update, delete on table public.enquiries to authenticated;
 create policy "public read gallery" on public.gallery_items for select using (true);
 create policy "admin manage gallery" on public.gallery_items for all using (public.is_admin()) with check (public.is_admin());
 create policy "public read site settings" on public.site_settings for select using (true);
@@ -91,3 +93,4 @@ GRANT SELECT ON public.packages, public.gallery_items, public.site_settings TO a
 GRANT SELECT ON public.profiles TO authenticated;
 GRANT INSERT, SELECT, UPDATE ON public.enquiries TO authenticated;
 GRANT INSERT, UPDATE, DELETE ON public.packages, public.gallery_items, public.site_settings TO authenticated;
+
