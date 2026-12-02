@@ -1,9 +1,9 @@
+import {makeQuotationPdf} from './quotationPdf.js';
 import React,{useEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter,Routes,Route,Link,useNavigate} from 'react-router-dom';
 import {createClient} from '@supabase/supabase-js';
 import {Camera,Menu,X,ArrowUpRight,Play,UserRound,Package,Settings,Mail,LogOut,Plus,Send,FileText,DollarSign} from 'lucide-react';
-import {jsPDF} from 'jspdf';
 import './style.css';
 const supabase=createClient(import.meta.env.VITE_SUPABASE_URL||'https://xrbshdwrscczymizjthn.supabase.co',import.meta.env.VITE_SUPABASE_ANON_KEY||'sb_publishable_Dyswp6Ay9wzYQ7I4zPuC6A_s7eROkmN');
 const WORKER_URL='https://wedding-photography-1.sarath9-araveti.workers.dev';
@@ -84,112 +84,6 @@ function AdminLogin(){
  return <main className="auth-page"><div className="auth-card"><span className="eyebrow">PRIVATE STUDIO ACCESS</span><h1>Admin sign in.</h1><p>Authorized studio administrators only.</p><form onSubmit={submit}><label>Admin email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<input type="password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="btn btn-dark full" disabled={busy}>{busy?'Checking access…':'Enter studio dashboard'}</button></form>{message&&<p className="notice" role="alert">{message}</p>}</div></main>
 }
 function AdminGuard({children}){const {user,role,loading}=useAuth();const nav=useNavigate();useEffect(()=>{if(!loading&&!user)nav('/studio-admin');else if(!loading&&user&&role!=='admin')nav('/dashboard')},[loading,user,role]);if(loading||!user||role!=='admin')return <main className="auth-page">Verifying studio access…</main>;return children}
-function makeQuotationPdf(q){
- const doc=new jsPDF({unit:'mm',format:'a4'});
- const W=210,H=297,ink=[42,39,34],gold=[157,126,79],muted=[112,106,97],pale=[246,243,237];
- const fmt=n=>'INR '+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:0});
- let page=1,y=0;
- const frame=()=>{
-  doc.setDrawColor(...gold);doc.setLineWidth(.65);doc.rect(11,11,W-22,H-22);
-  doc.setDrawColor(226,220,210);doc.setLineWidth(.2);doc.rect(14,14,W-28,H-28);
- };
- const header=()=>{
-  frame();
-  doc.setTextColor(...ink);doc.setFont('times','bold');doc.setFontSize(21);doc.text('ATELIER',22,27);
-  doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...gold);doc.text('P H O T O G R A P H Y',22,33);
-  doc.setFontSize(8);doc.setTextColor(...muted);doc.text('WEDDING PHOTOGRAPHY  |  FILMS',188,25,{align:'right'});doc.text('HYDERABAD, INDIA',188,31,{align:'right'});
-  doc.setDrawColor(...gold);doc.setLineWidth(.45);doc.line(22,39,188,39);
-  doc.setTextColor(...ink);doc.setFont('times','bold');doc.setFontSize(16);doc.text('QUOTATION',22,51);
-  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...muted);
-  doc.text('REF  '+q.reference,188,48,{align:'right'});doc.text('DATE  '+new Date().toLocaleDateString('en-IN'),188,54,{align:'right'});
- };
- const footer=()=>{
-  doc.setDrawColor(...gold);doc.setLineWidth(.4);doc.line(22,278,188,278);
-  doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...muted);
-  doc.text('ATELIER PHOTOGRAPHY  ·  HYDERABAD',22,285);
-  doc.text('Thank you for considering our studio.',105,285,{align:'center'});
-  doc.text('PAGE '+page,188,285,{align:'right'});
- };
- const newPage=()=>{footer();doc.addPage();page++;header();y=64;};
- const ensure=height=>{if(y+height>267)newPage();};
- const sectionTitle=label=>{
-  ensure(13);doc.setFont('times','bold');doc.setFontSize(12);doc.setTextColor(...ink);doc.text(label,22,y);
-  y+=4;doc.setDrawColor(222,214,201);doc.setLineWidth(.25);doc.line(22,y,188,y);y+=7;
- };
- header();y=64;
- // Customer and event information in two clean columns
- doc.setFillColor(...pale);doc.roundedRect(22,y,166,35,1.5,1.5,'F');
- doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(...gold);
- doc.text('PREPARED FOR',28,y+7);doc.text('EVENT DETAILS',112,y+7);
- doc.setFont('times','bold');doc.setFontSize(12);doc.setTextColor(...ink);
- doc.text(String(q.name||'Client'),28,y+15,{maxWidth:76});
- doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...muted);
- doc.text(String(q.email||''),28,y+22,{maxWidth:76});doc.text(String(q.phone||''),28,y+28,{maxWidth:76});
- doc.setTextColor(...ink);doc.text('Occasion: '+String(q.event||'Celebration'),112,y+15,{maxWidth:70});
- doc.text('Coverage: '+String(q.days||1)+' day(s)',112,y+22);
- doc.text('Functions: '+((q.functions||[]).join(', ')||'As discussed'),112,y+29,{maxWidth:70});
- y+=45;sectionTitle('SERVICES & INVESTMENT');
- // Table heading
- const drawTableHead=()=>{
-  doc.setFillColor(...pale);doc.rect(22,y-4,166,9,'F');
-  doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...muted);
-  doc.text('SERVICE / DELIVERABLE',26,y+2);doc.text('QTY',127,y+2,{align:'right'});
-  doc.text('RATE',157,y+2,{align:'right'});doc.text('AMOUNT',184,y+2,{align:'right'});y+=11;
- };
- drawTableHead();
- const rows=(q.lines||[]).filter(row=>row.label);
- for(const row of rows){
-  doc.setFont('helvetica','normal');doc.setFontSize(8.5);
-  const labelLines=doc.splitTextToSize(String(row.label||'Service'),86);
-  const unit=String(row.unit||'');
-  const detailLines=unit?doc.splitTextToSize(unit,86):[];
-  const rowHeight=Math.max(9,(labelLines.length+detailLines.length)*3.5+3);
-  ensure(rowHeight+3);
-  if(y<65)drawTableHead();
-  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...ink);
-  doc.text(labelLines,26,y);
-  if(detailLines.length){doc.setFontSize(7);doc.setTextColor(...muted);doc.text(detailLines,26,y+labelLines.length*3.5);}
-  doc.setFontSize(8);doc.setTextColor(...ink);
-  doc.text(String(row.qty),127,y,{align:'right'});
-  doc.text(fmt(row.rate),157,y,{align:'right'});
-  doc.setFont('helvetica','bold');doc.text(fmt(row.amount),184,y,{align:'right'});
-  y+=rowHeight;doc.setDrawColor(232,227,219);doc.setLineWidth(.2);doc.line(22,y-2,188,y-2);
- }
- y+=3;ensure(47);
- // Totals aligned to the right; plain language and easy scanning
- const totalRow=(label,value,bold=false)=>{
-  doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(bold?10:8.5);
-  doc.setTextColor(...(bold?ink:muted));doc.text(label,137,y,{align:'right'});
-  doc.setTextColor(...ink);doc.text(fmt(value),184,y,{align:'right'});y+=7;
- };
- totalRow('Subtotal',q.subtotal);
- if(Number(q.discount)>0)totalRow('Discount',-Number(q.discount));
- if(Number(q.tax)>0)totalRow('GST / additional charges',q.tax);
- doc.setFillColor(43,40,35);doc.roundedRect(116,y-4,72,13,1,1,'F');
- doc.setFont('times','bold');doc.setFontSize(11);doc.setTextColor(255,255,255);
- doc.text('TOTAL',122,y+4);doc.text(fmt(q.total),183,y+4,{align:'right'});y+=17;
- if(Number(q.advance)>0){
-  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...muted);
-  doc.text('Advance received',137,y,{align:'right'});doc.setTextColor(...ink);doc.text(fmt(q.advance),184,y,{align:'right'});y+=7;
-  doc.setFont('helvetica','bold');doc.text('Balance payable',137,y,{align:'right'});doc.text(fmt(q.balance),184,y,{align:'right'});y+=9;
- }
- if(q.notes){
-  const noteLines=doc.splitTextToSize(String(q.notes),160);
-  ensure(noteLines.length*4+13);sectionTitle('NOTES & AGREED DETAILS');
-  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...ink);doc.text(noteLines,22,y);y+=noteLines.length*4+8;
- }
- ensure(35);
- doc.setFont('times','italic');doc.setFontSize(10);doc.setTextColor(...muted);
- doc.text('We would be honoured to tell your story.',22,y);y+=12;
- doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...ink);
- doc.text('FOR ATELIER PHOTOGRAPHY',22,y);doc.text('CLIENT ACCEPTANCE',125,y);
- doc.setDrawColor(...gold);doc.line(22,y+17,82,y+17);doc.line(125,y+17,185,y+17);
- doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...muted);
- doc.text('Authorized signature',22,y+22);doc.text('Name / signature / date',125,y+22);
- // Add the same restrained frame and footer to the final page.
- footer();
- return doc;
-}
 function QuotationBuilder(){const [serviceRates,setServiceRates]=useState(DEFAULT_SERVICE_RATES);useEffect(()=>{supabase.from('site_settings').select('value').eq('key','service_rates').maybeSingle().then(({data,error})=>{if(error){console.error('Quotation service rates could not be loaded',error);return}if(data?.value)setServiceRates({...DEFAULT_SERVICE_RATES,...data.value})}).catch(error=>console.error('Quotation service rates request failed',error))},[]);const [name,setName]=useState(''),[email,setEmail]=useState(''),[phone,setPhone]=useState(''),[event,setEvent]=useState('Wedding'),[functions,setFunctions]=useState(['Wedding']),[days,setDays]=useState(1),[notes,setNotes]=useState(''),[discount,setDiscount]=useState(0),[tax,setTax]=useState(0),[advance,setAdvance]=useState(0),[lines,setLines]=useState([{label:'Traditional photography',unit:'per day',qty:1,rate:''}]),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[waUrl,setWaUrl]=useState(''),[reference]=useState('ATL-'+new Date().toISOString().slice(0,10).replaceAll('-','')+'-'+Math.random().toString(36).slice(2,6).toUpperCase());useEffect(()=>{setLines(p=>p.map(x=>!Number(x.rate)&&Number(serviceRates[x.label])>0?{...x,rate:serviceRates[x.label]}:x))},[serviceRates]);const subtotal=lines.reduce((s,x)=>s+Number(x.qty||0)*Number(x.rate||0),0),total=Math.max(0,subtotal-Number(discount||0)+Number(tax||0));const toggle=f=>setFunctions(p=>p.includes(f)?p.filter(x=>x!==f):[...p,f]);const update=(i,k,v)=>setLines(p=>p.map((x,j)=>i===j?{...x,[k]:v}:x));const addLine=()=>setLines(p=>[...p,{label:'',unit:'per item',qty:1,rate:''}]);const createAndSend=async()=>{if(!name.trim()||!email.trim()||!phone.trim()||!lines.some(x=>x.label.trim())){setMessage('Please enter customer details and at least one service.');return}if(lines.filter(x=>x.label.trim()).some(x=>Number(x.rate)<=0)){setMessage('Add a price above ₹0 for every service before continuing.');return}setBusy(true);setMessage('Preparing your branded PDF…');try{const quote={reference,name,email,phone,event,functions,days,notes,lines:lines.filter(x=>x.label.trim()).map(x=>({...x,qty:Number(x.qty),rate:Number(x.rate),amount:Number(x.qty)*Number(x.rate)})),subtotal,discount:Number(discount),tax:Number(tax),advance:Number(advance),balance:Math.max(0,total-Number(advance)),total};const doc=makeQuotationPdf(quote),pdfBase64=doc.output('datauristring').split(',')[1];const {error}=await supabase.from('enquiries').insert({customer_id:null,name,email,phone,event_type:event,event_days:days,estimated_total:total,notes,quote_details:quote,status:'quoted'});if(error)throw error;doc.save(reference+'.pdf');setMessage('Quotation saved and PDF downloaded. Sending email with attachment…');const {data:sessionData}=await supabase.auth.getSession();const response=await fetch((import.meta.env.VITE_SUPABASE_URL||'https://xrbshdwrscczymizjthn.supabase.co')+'/functions/v1/send-quotation-email',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+sessionData.session.access_token,'apikey':import.meta.env.VITE_SUPABASE_ANON_KEY||'sb_publishable_Dyswp6Ay9wzYQ7I4zPuC6A_s7eROkmN'},body:JSON.stringify({name,email,phone,event,days,packageName:'Custom photography quotation',total,reference,quote,pdfBase64})});const mail=await response.json();if(!response.ok)throw new Error(mail.error||'Email sending failed. Check email service configuration.');setMessage('Quotation saved and emailed successfully to '+email+'.');setWaUrl('https://wa.me/?text='+encodeURIComponent('Hello '+name+', your Atelier Photography quotation '+reference+' for '+money(total)+' has been emailed to you. Please check your email.'))}catch(err){console.error('Quotation creation or delivery failed',err);setMessage('We could not complete this quotation. Please try again later. Check the quotations list before retrying.')}finally{setBusy(false)}};return <main className="dash-main"><div className="dash-top"><div><span className="eyebrow">OWNER WORKSPACE / QUOTATIONS</span><h1>Create a client quotation.</h1><p className="form-lead">Build a tailored service estimate and email the branded PDF directly to your customer.</p></div><Link className="text-link dark" to="/studio-admin/dashboard">← Back to dashboard</Link></div><div className="quote-layout"><div className="form-card"><h2>Customer details</h2><div className="two-col"><label>Customer name<input value={name} onChange={e=>setName(e.target.value)} placeholder="Full name"/></label><label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="customer@email.com"/></label></div><label>Phone number<input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+91"/></label><div className="two-col"><label>Occasion<select value={event} onChange={e=>setEvent(e.target.value)}>{['Wedding','Engagement','Pre-wedding','Birthday','Maternity','Portrait','Product photography','Corporate / Events','Family function','Other'].map(x=><option key={x}>{x}</option>)}</select></label><label>Number of days<input type="number" min="1" max="30" value={days} onChange={e=>setDays(Math.max(1,Number(e.target.value)))}/></label></div><fieldset className="service-fieldset"><legend>Event functions</legend><div className="service-checks">{EVENT_FUNCTIONS.map(f=><label key={f}><input type="checkbox" checked={functions.includes(f)} onChange={()=>toggle(f)}/>{f}</label>)}</div></fieldset><div className="line-items-head"><h2>Photography services & pricing</h2><button type="button" className="btn btn-outline" onClick={addLine}><Plus size={15}/> Add service</button></div>{SERVICE_CATALOG.map(group=><div className="service-catalog" key={group.category}><h3>{group.category}</h3><div>{group.items.map(([label,unit])=><button type="button" key={label} onClick={()=>setLines(p=>p.some(x=>x.label===label)?p:[...p,{label,unit,qty:1,rate:serviceRates[label]||''}])}>{label} · {Number(serviceRates[label])>0?money(serviceRates[label]):'Price not set'} <Plus size={13}/></button>)}</div></div>)}<div className="quote-lines">{lines.map((x,i)=><div className="quote-line" key={i}><input aria-label="Service description" value={x.label} onChange={e=>update(i,'label',e.target.value)} placeholder="Service / deliverable"/><input aria-label="Unit" value={x.unit} onChange={e=>update(i,'unit',e.target.value)} placeholder="Unit"/><input aria-label="Quantity" type="number" min="1" value={x.qty} onChange={e=>update(i,'qty',e.target.value)}/><input aria-label="Rate" type="number" min="0" value={x.rate} onChange={e=>update(i,'rate',e.target.value)} placeholder="Rate ₹"/><b>{Number(x.rate)>0?money(Number(x.qty||0)*Number(x.rate||0)):'Set price'}</b><button type="button" className="remove-line" onClick={()=>setLines(p=>p.filter((_,j)=>i!==j))}>×</button></div>)}</div><label>Notes, venue and special instructions<textarea rows="3" value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Venue, schedule, deliverables, travel, terms…"/></label><div className="two-col"><label>Discount (₹)<input type="number" min="0" value={discount} onChange={e=>setDiscount(e.target.value)}/></label><label>GST / other charges (₹)<input type="number" min="0" value={tax} onChange={e=>setTax(e.target.value)}/></label><label>Advance received (₹)<input type="number" min="0" value={advance} onChange={e=>setAdvance(e.target.value)}/></label></div><button className="btn btn-dark full" disabled={busy} onClick={createAndSend}>{busy?'Preparing quotation…':'Save quotation & email PDF'} <Send size={16}/></button>{message&&<p className="notice">{message}</p>}{waUrl&&<a className="btn btn-outline full" href={waUrl} target="_blank" rel="noreferrer">Share quotation update on WhatsApp</a>}<small className="muted">The PDF uses Atelier letterhead, a double-line border, classic typography, page numbering and footer.</small></div><aside className="quote-summary"><span className="eyebrow">LIVE QUOTATION PREVIEW</span><h3>ATELIER PHOTOGRAPHY</h3><p>{name||'Customer name'} · {event} · {days} day(s)</p>{lines.filter(x=>x.label).map((x,i)=><div className="summary-line" key={i}><span>{x.label} × {x.qty}</span><b>{Number(x.rate)>0?money(Number(x.qty||0)*Number(x.rate||0)):'Price not set'}</b></div>)}<div className="summary-line"><span>Subtotal</span><b>{money(subtotal)}</b></div><div className="summary-line"><span>Discount</span><b>− {money(discount)}</b></div><div className="summary-line"><span>GST / charges</span><b>{money(tax)}</b></div><div className="summary-line"><span>Advance</span><b>{money(advance)}</b></div><div className="summary-total"><span>Total payable</span><strong>{money(total)}</strong></div><p className="muted">Balance due: {money(Math.max(0,total-Number(advance)))}. Rates and scope are set by the studio owner. Confirm availability and final terms with the client.</p></aside></div></main>}
 function buildSavedQuotation(q){
  const raw=q.quote_details;
