@@ -114,3 +114,4 @@ insert into public.site_settings(key,value)
 values ('public_contact','{"email":"sarath9.araveti@gmail.com","phone":"","city":"Hyderabad, India"}'::jsonb)
 on conflict (key) do nothing;
 
+
