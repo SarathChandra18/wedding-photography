@@ -63,6 +63,22 @@ revoke update on table public.profiles from authenticated, anon;
 create policy "public read active packages" on public.packages for select using (active = true or public.is_admin());
 create policy "admin manage packages" on public.packages for all using (public.is_admin()) with check (public.is_admin());
 create policy "admin insert quotations" on public.enquiries for insert to authenticated with check (public.is_admin());
+create policy "public submit quote requests" on public.enquiries for insert to anon, authenticated with check (
+  customer_id is null and status = 'new'
+  and quote_details ->> 'source' = 'website_builder'
+  and jsonb_typeof(quote_details) = 'object'
+  and jsonb_typeof(quote_details -> 'lines') = 'array'
+  and char_length(quote_details::text) <= 20000
+  and char_length(trim(name)) between 2 and 100
+  and char_length(trim(email)) <= 254
+  and email ~* '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
+  and char_length(trim(phone)) between 7 and 24
+  and phone ~ '^[+0-9() -]+$'
+  and event_type is not null and char_length(trim(event_type)) between 2 and 60
+  and event_days between 1 and 30
+  and estimated_total between 0 and 50000000
+  and char_length(coalesce(notes, '')) <= 2000
+);
 create policy "admin read quotations" on public.enquiries for select to authenticated using (public.is_admin());
 create policy "admin update quotations" on public.enquiries for update to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy "admin delete quotations" on public.enquiries for delete to authenticated using (public.is_admin());
@@ -92,5 +108,6 @@ GRANT USAGE ON SCHEMA public TO anon, authenticated;
 GRANT SELECT ON public.packages, public.gallery_items, public.site_settings TO anon, authenticated;
 GRANT SELECT ON public.profiles TO authenticated;
 GRANT INSERT, SELECT, UPDATE ON public.enquiries TO authenticated;
+GRANT INSERT ON public.enquiries TO anon;
 GRANT INSERT, UPDATE, DELETE ON public.packages, public.gallery_items, public.site_settings TO authenticated;
 

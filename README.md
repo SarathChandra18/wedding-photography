@@ -1,10 +1,11 @@
 # Atelier Photography Studio
 
-A premium React + Supabase photography-studio website. The repository includes the public portfolio, customer authentication, a private studio dashboard, editable service quotation builder, branded multi-page PDF generation, and a Supabase Edge Function that emails the PDF to the customer and studio.
+A premium React + Supabase photography-studio website. The repository includes the public portfolio, a guided customer coverage planner, customer authentication, a private studio dashboard, editable service quotation builder, branded multi-page PDF generation, and a Supabase Edge Function that emails the PDF to the customer and studio.
 
 ## Live application
 
 - Website: https://atelier-photography.sarath9-araveti.workers.dev/
+- Customer coverage planner: https://atelier-photography.sarath9-araveti.workers.dev/quote
 - Studio admin: https://atelier-photography.sarath9-araveti.workers.dev/studio-admin
 - Quotation builder (admin only): https://atelier-photography.sarath9-araveti.workers.dev/studio-admin/quotation
 
@@ -25,9 +26,9 @@ The PDF is generated in the browser using jsPDF. The same PDF is attached to cus
 
 ### 1. Supabase database
 
-The initial database setup is in `supabase/schema.sql`. For an already-created project, run `supabase/quotation-migration.sql` in Supabase SQL Editor.
+The initial database setup is in `supabase/schema.sql`. For an already-created project, run `supabase/quotation-migration.sql` and `supabase/public-quote-requests.sql` in Supabase SQL Editor.
 
-The migration adds quotation JSON details and makes quotation records administrator-only. It also removes the ability for a signed-in user to update their own profile row, preventing self-assignment of the admin role.
+The quotation migration adds quotation JSON details and keeps quotation records administrator-only. The public quote-request migration allows visitors to submit constrained request rows only; visitors cannot read, update, or delete enquiries. It also removes the ability for a signed-in user to update their own profile row, preventing self-assignment of the admin role.
 
 Create your first admin in Supabase Authentication, then assign the role using the user's UUID in SQL:
 
@@ -87,6 +88,7 @@ GitHub Actions runs `npm install` and `npm run build` on pushes and pull request
 ## Notes
 
 - PDF creation and download are browser-side; email delivery requires the deployed Supabase Edge Function and Resend secrets.
-- The quotation builder is intended for authenticated studio administrators, not public visitors.
+- The `/quote` coverage planner is public and creates estimate requests; final priced quotations are prepared by an authenticated studio administrator.
+- The `/studio-admin/quotation` builder is intended for authenticated studio administrators, not public visitors.
 - Sample collection prices and portfolio photos are demo content. Confirm your actual rates and image usage rights before launch.
 - Local development is optional; the deployed website can be used from a browser.
