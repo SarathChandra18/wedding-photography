@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "wedding-photography-1",
+  "name": "atelier-photography",
   "compatibility_date": "2026-11-25",
   "assets": {
     "directory": "./dist",
