@@ -65,3 +65,4 @@ create policy "Admins can delete Atelier event media" on storage.objects
   for delete to authenticated using (bucket_id = 'event-portfolio' and public.is_admin());
 
 notify pgrst, 'reload schema';
+
