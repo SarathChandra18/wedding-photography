@@ -50,6 +50,8 @@ https://atelier-photography.sarath9-araveti.workers.dev/**
 
 Use email/password authentication for the private studio administrator. Customers browse the public site and contact the studio; there is no customer sign-in.
 
+The admin sign-in page includes a password-reset email flow. Keep the deployed reset callback URL `https://atelier-photography.sarath9-araveti.workers.dev/studio-admin/reset-password` in Supabase Auth's allowed redirect URLs (the wildcard above also permits it). Signed-in administrators can change their password from the **Password** link in the site header. Reset access is restricted to accounts with the `admin` profile role.
+
 ### 3. Frontend build variables
 
 Cloudflare Pages/Workers build settings should use:
@@ -92,3 +94,4 @@ GitHub Actions runs `npm install` and `npm run build` on pushes and pull request
 - The `/studio-admin/quotation` builder is intended for authenticated studio administrators, not public visitors.
 - Add only studio-owned event photos and films to the portfolio before launch.
 - Local development is optional; the deployed website can be used from a browser.
+
