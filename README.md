@@ -73,7 +73,7 @@ The function validates the caller's Supabase session and checks the caller's pro
 
 ### 5. Verify before public launch
 
-1. Run the quotation SQL migration.
+1. Run both the quotation and public quote-request SQL migrations.
 2. Deploy the Edge Function and add the three Resend secrets.
 3. Confirm the sender domain is verified in Resend.
 4. Sign in using the studio administrator account.
