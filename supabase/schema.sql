@@ -35,7 +35,13 @@ create table public.enquiries (
 create table public.gallery_items (
   id uuid primary key default gen_random_uuid(),
   title text not null,
+  event_title text,
+  event_date date,
+  location text,
+  caption text,
   media_url text not null,
+  storage_path text,
+  thumbnail_url text,
   media_type text not null default 'image',
   category text,
   featured boolean not null default false,
@@ -60,38 +66,17 @@ as $$ select exists(select 1 from public.profiles where id = auth.uid() and role
 create policy "profiles read own or admin" on public.profiles for select using (id = auth.uid() or public.is_admin());
 -- Profile role is not user-editable; assign admin roles only through trusted SQL.
 revoke update on table public.profiles from authenticated, anon;
-create policy "public read active packages" on public.packages for select using (active = true or public.is_admin());
+create policy "admin read packages" on public.packages for select to authenticated using (public.is_admin());
 create policy "admin manage packages" on public.packages for all using (public.is_admin()) with check (public.is_admin());
 create policy "admin insert quotations" on public.enquiries for insert to authenticated with check (public.is_admin());
-create policy "public submit quote requests" on public.enquiries for insert to anon, authenticated with check (
-  customer_id is null and status = 'new'
-  and quote_details ->> 'source' = 'website_builder'
-  and jsonb_typeof(quote_details) = 'object'
-  and jsonb_typeof(quote_details -> 'lines') = 'array'
-  and char_length(quote_details::text) <= 20000
-  and char_length(trim(name)) between 2 and 100
-  and char_length(trim(email)) <= 254
-  and email ~* '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
-  and char_length(trim(phone)) between 7 and 24
-  and phone ~ '^[+0-9() -]+$'
-  and event_type is not null and char_length(trim(event_type)) between 2 and 60
-  and event_days between 1 and 30
-  and estimated_total between 0 and 50000000
-  and char_length(coalesce(notes, '')) <= 2000
-);
 create policy "admin read quotations" on public.enquiries for select to authenticated using (public.is_admin());
 create policy "admin update quotations" on public.enquiries for update to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy "admin delete quotations" on public.enquiries for delete to authenticated using (public.is_admin());
 grant select, insert, update, delete on table public.enquiries to authenticated;
 create policy "public read gallery" on public.gallery_items for select using (true);
 create policy "admin manage gallery" on public.gallery_items for all using (public.is_admin()) with check (public.is_admin());
-create policy "public read site settings" on public.site_settings for select using (true);
+create policy "public read contact settings" on public.site_settings for select to anon, authenticated using (key = 'public_contact' or public.is_admin());
 create policy "admin manage site settings" on public.site_settings for all using (public.is_admin()) with check (public.is_admin());
-
-insert into public.packages(name,tag,price,days,features,active,sort_order) values
-('The Intimate','For meaningful moments',24999,1,array['1 candid photographer','1 traditional photographer','300 edited photographs','Online gallery'],true,1),
-('The Signature','Our most-loved experience',54999,1,array['2 candid photographers','2 traditional photographers','Cinematic highlight film','600+ edited photographs','Premium online gallery'],true,2),
-('The Heirloom','For celebrations without limits',99999,2,array['Dedicated photo & film team','Cinematic wedding film','Drone coverage (venue permitting)','1000+ edited photographs','Luxury album consultation'],true,3);
 
 -- Create the first admin user in Supabase Authentication, then run this with that user's UUID:
 -- update public.profiles set role = 'admin' where id = 'PASTE_AUTH_USER_UUID_HERE';
@@ -108,6 +93,24 @@ GRANT USAGE ON SCHEMA public TO anon, authenticated;
 GRANT SELECT ON public.packages, public.gallery_items, public.site_settings TO anon, authenticated;
 GRANT SELECT ON public.profiles TO authenticated;
 GRANT INSERT, SELECT, UPDATE ON public.enquiries TO authenticated;
-GRANT INSERT ON public.enquiries TO anon;
 GRANT INSERT, UPDATE, DELETE ON public.packages, public.gallery_items, public.site_settings TO authenticated;
+
+-- Keep event media public, but allow only an administrator to upload or remove it.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('event-portfolio','event-portfolio',true,52428800,
+  array['image/jpeg','image/png','image/webp','image/gif','image/avif','video/mp4','video/webm','video/quicktime'])
+on conflict (id) do update set public=true,file_size_limit=52428800,allowed_mime_types=excluded.allowed_mime_types;
+create policy "Public can view Atelier event media" on storage.objects
+  for select to anon, authenticated using (bucket_id = 'event-portfolio');
+create policy "Admins can upload Atelier event media" on storage.objects
+  for insert to authenticated with check (bucket_id = 'event-portfolio' and public.is_admin());
+create policy "Admins can update Atelier event media" on storage.objects
+  for update to authenticated using (bucket_id = 'event-portfolio' and public.is_admin())
+  with check (bucket_id = 'event-portfolio' and public.is_admin());
+create policy "Admins can delete Atelier event media" on storage.objects
+  for delete to authenticated using (bucket_id = 'event-portfolio' and public.is_admin());
+
+insert into public.site_settings(key,value)
+values ('public_contact','{"email":"sarath9.araveti@gmail.com","phone":"","city":"Hyderabad, India"}'::jsonb)
+on conflict (key) do nothing;
 
